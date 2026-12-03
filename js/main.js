@@ -126,9 +126,10 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { lb.classList.remove('on'); if (lenis) lenis.start(); } });
   }
-  var chips = $$('.chips button');
-  if (chips.length) {
-    var items = $$('#gal figure');
+  $$('.chips').forEach(function (set) {
+    var chips = $$('button', set), grid = set.nextElementSibling;
+    if (!grid) return;
+    var items = $$('figure', grid);
     chips.forEach(function (b) {
       b.addEventListener('click', function () {
         chips.forEach(function (x) { x.classList.remove('on'); });
@@ -138,7 +139,7 @@
         if (hasGsap) setTimeout(function () { ScrollTrigger.refresh(); }, 50);
       });
     });
-  }
+  });
   var form = $('#eq');
   if (form) {
     try { var need = new URLSearchParams(location.search).get('need'), sel = $('#t'); if (need && sel) { Array.prototype.forEach.call(sel.options, function (o) { if (o.text === need) sel.value = o.value; }); } } catch (x) {}

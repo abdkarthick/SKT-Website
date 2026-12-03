@@ -8,6 +8,7 @@ FILES
   js/scenes.js         3D scenes: scroll-driven injection mould cycle (home hero), gears / parts / mould banners (inner pages)
   js/vendor/           Three.js, GSAP + ScrollTrigger, Lenis (local copies, no CDN)
   img/                 photographs, part cut-outs, customer logos
+  img/work/            work gallery photos (full size) and img/work/t/ (4:3 thumbnails), named category-number-title
 
 3D runs only where WebGL works and the visitor has not asked for reduced motion; otherwise a static hero with the shop photo is shown.
 After changing css/js, raise the ?v= number in the <link>/<script> tags of all 5 pages.

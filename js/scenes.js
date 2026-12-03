@@ -1,6 +1,6 @@
 /* Sri Kamatchi Toolings - procedural 3D scenes (Three.js r128).
    SKT.hero(canvas)          scroll-driven plastic injection mould cycle: close, inject, cool, open, eject.
-   SKT.banner(canvas, kind)  small looping scenes for inner page banners: 'block' | 'gears' | 'part'. */
+   SKT.banner(canvas, kind)  small looping scenes for inner page banners: 'block' | 'gears' | 'assembly' | 'part'. */
 (function (global) {
   'use strict';
   var T = global.THREE;
@@ -385,6 +385,42 @@
         var w = dt * 0.6;
         g1.rotation.z += w; g2.rotation.z -= w * 14 / 9; g3.rotation.z -= w * 14 / 11;
         holder.rotation.y = -0.5 + Math.sin(t * 0.3) * 0.18;
+      };
+    } else if (kind === 'assembly') {
+      /* Gear assembly: three separate gears drift in slowly, mesh, then spin together; they part and repeat. */
+      var a1 = makeGear(14, 1.5, COL.steel2), a2 = makeGear(9, 0.96, COL.orange), a3 = makeGear(11, 1.18, COL.purple);
+      var hold = new T.Group(); scene.add(hold);
+      hold.add(a1); hold.add(a2); hold.add(a3);
+      var fin = [[-0.6, 0.2, 0], [1.62, 1.28, 0], [1.05, -1.7, 0]];
+      var beg = [[-3.3, 1.9, -2.2], [3.5, 2.5, 1.6], [3.1, -2.7, 1.3]];
+      var tilt = [[0.9, -0.7], [-0.8, 0.8], [0.7, 1.0]];
+      var gs = [a1, a2, a3], ang = 0, spin = 0, T_LOOP = 22;
+      var ease = function (v) { v = clamp(v); return v * v * v * (v * (v * 6 - 15) + 10); };
+      hold.rotation.set(-0.35, -0.5, 0);
+      focus = [0.4, 0.55, 0]; baseDist = 11.5;
+      tick = function (dt) {
+        var c = t % T_LOOP, k;
+        if (c < 1.5) k = 0;                       /* apart, floating */
+        else if (c < 8) k = ease((c - 1.5) / 6.5);   /* slow approach */
+        else if (c < 17) k = 1;                   /* connected */
+        else k = 1 - ease((c - 17) / 4);          /* part again */
+        var target = (c > 8.4 && c < 16.2) ? 0.6 : 0;
+        spin += (target - spin) * Math.min(1, dt * 1.8);
+        ang += dt * spin;
+        var bob = 1 - k;
+        for (var i = 0; i < 3; i++) {
+          var g = gs[i];
+          g.position.set(
+            lerp(beg[i][0], fin[i][0], k) + Math.sin(t * 0.7 + i * 2) * 0.12 * bob,
+            lerp(beg[i][1], fin[i][1], k) + Math.cos(t * 0.6 + i * 3) * 0.14 * bob,
+            lerp(beg[i][2], fin[i][2], k));
+          g.rotation.x = tilt[i][0] * (1 - k);
+          g.rotation.y = tilt[i][1] * (1 - k);
+        }
+        a1.rotation.z = ang;
+        a2.rotation.z = PI / 9 - ang * 14 / 9;
+        a3.rotation.z = PI / 11 - ang * 14 / 11;
+        hold.rotation.y = -0.5 + Math.sin(t * 0.3) * 0.14;
       };
     } else if (kind === 'part') {
       var mat = new T.MeshPhongMaterial({ color: COL.cool, specular: 0x777777, shininess: 60, side: T.DoubleSide });
