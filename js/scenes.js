@@ -120,15 +120,16 @@
     var tagM = new T.MeshBasicMaterial({ map: nameTex(), transparent: true });
     var edgeM = new T.LineBasicMaterial({ color: COL.edge, transparent: true, opacity: 0.55 });
     var plates = [lowM, upM, footM, chromeM, accM, coolM, boltM, tagM];
+    var lower = new T.Group(); root.add(lower);
 
     /* lower half: foot plate, base block, cavity plate with a pocket */
-    root.add(solid(new T.BoxGeometry(5, 0.2, 3.6), footM, edgeM, 0, -0.1, 0));
-    root.add(solid(slab(rrShape(4.4, 3.2, 0.1), 0.8), lowM, edgeM, 0, 0, 0));
+    lower.add(solid(new T.BoxGeometry(5, 0.2, 3.6), footM, edgeM, 0, -0.1, 0));
+    lower.add(solid(slab(rrShape(4.4, 3.2, 0.1), 0.8), lowM, edgeM, 0, 0, 0));
     var cav = rrShape(4.4, 3.2, 0.1); cav.holes.push(rrPath(2.6, 1.8, 0.2));
-    root.add(solid(slab(cav, 0.7), lowM, edgeM, 0, 0.8, 0));
+    lower.add(solid(slab(cav, 0.7), lowM, edgeM, 0, 0.8, 0));
     var rim = rrShape(4.44, 3.24, 0.1); rim.holes.push(rrPath(4.3, 3.1, 0.08));
-    root.add(solid(slab(rim, 0.04), accM, null, 0, 1.48, 0));
-    var plate = new T.Mesh(new T.PlaneGeometry(1.8, 0.56), tagM); plate.position.set(0, 0.4, 1.605); root.add(plate);
+    lower.add(solid(slab(rim, 0.04), accM, null, 0, 1.48, 0));
+    var plate = new T.Mesh(new T.PlaneGeometry(1.8, 0.56), tagM); plate.position.set(0, 0.4, 1.605); lower.add(plate);
 
     function bolts(parent, y) {
       [-1.2, 0, 1.2].forEach(function (x) { [-1.38, 1.38].forEach(function (z) {
@@ -141,7 +142,7 @@
         var b = new T.Mesh(new T.CylinderGeometry(0.115, 0.115, 0.09, 14), chromeM); b.rotation.z = PI / 2; b.position.set(2.24, y, z); parent.add(b);
       });
     }
-    bolts(root, 1.5); fittings(root, 0.4);
+    bolts(lower, 1.5); fittings(lower, 0.4);
 
     /* guide pillars */
     [[-1.95, -1.3], [1.95, -1.3], [-1.95, 1.3], [1.95, 1.3]].forEach(function (p) {
@@ -172,7 +173,7 @@
     /* the part (a tray), clipped from the bottom to show the fill */
     var plane = new T.Plane(new T.Vector3(0, -1, 0), 10);
     var plastic = new T.MeshPhongMaterial({ color: COL.cool, specular: 0x666666, shininess: 55, side: T.DoubleSide, clippingPlanes: [plane], emissive: 0x000000 });
-    var part = new T.Group(); root.add(part);
+    var part = new T.Group(); lower.add(part);
     var walls = rrShape(2.6, 1.8, 0.2); walls.holes.push(rrPath(2.4, 1.6, 0.12));
     var wm = new T.Mesh(slab(walls, 0.58), plastic); wm.position.y = 0.92; part.add(wm);
     var fm = new T.Mesh(slab(rrShape(2.6, 1.8, 0.2), 0.12), plastic); fm.position.y = 0.8; part.add(fm);
@@ -184,7 +185,7 @@
     var pins = [];
     [[-0.8, -0.45], [0.8, -0.45], [-0.8, 0.45], [0.8, 0.45]].forEach(function (p) {
       var m = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 1.0, 12), chromeM);
-      m.position.set(p[0], 0, p[1]); root.add(m); pins.push(m);
+      m.position.set(p[0], 0, p[1]); lower.add(m); pins.push(m);
     });
 
     /* molten sparks streaming down the sprue */
@@ -198,9 +199,10 @@
     var hot = new T.Color(COL.hot), cool = new T.Color(COL.cool), tmp = new T.Color();
     var st = { inj: 0, lift: 0 };
 
-    /* open 0..1 (upper half raised), ghost 0..1 (plates see-through), fill 0..1, heat 0..1, eject 0..1 */
+    /* open 0..1 (halves move apart), ghost 0..1 (plates see-through), fill 0..1, heat 0..1, eject 0..1 */
     function set(s) {
-      up.position.y = 1.5 + s.open * 2.6;
+      lower.position.y = -s.open * 1.3;
+      up.position.y = 1.5 + s.open * 1.3;
       var op = lerp(1, 0.13, s.ghost);
       plates.forEach(function (m) { m.opacity = op; m.depthWrite = op > 0.6; });
       nozM.opacity = 1; nozM.depthWrite = true;
@@ -229,12 +231,12 @@
     }
     function anchor(name, out) {
       if (name === 'core') out.set(1.2, up.position.y - 0.3, 0.8);
-      else if (name === 'cavity') out.set(1.3, 1.5, 0.9);
+      else if (name === 'cavity') out.set(1.3, 1.5 + lower.position.y, 0.9);
       else if (name === 'sprue') out.set(0.16, up.position.y + 1.2, 0);
-      else out.set(0.8, 0.95 + st.lift, 0.45);
+      else out.set(0.8, 0.95 + st.lift + lower.position.y, 0.45);
       return out;
     }
-    return { group: root, set: set, update: update, anchor: anchor };
+    return { group: root, lower: lower, set: set, update: update, anchor: anchor };
   }
 
   /* progress 0..1 of the scroll sequence -> mould state */
@@ -276,12 +278,15 @@
   }
 
   function floorDeco(scene, y) {
+    var group = new T.Group(); scene.add(group);
     var sh = new T.Mesh(new T.PlaneGeometry(9, 6), new T.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false }));
-    sh.rotation.x = -PI / 2; sh.position.y = y; scene.add(sh);
+    sh.rotation.x = -PI / 2; sh.position.y = 0; group.add(sh);
     var ring = new T.Mesh(new T.RingGeometry(3.9, 3.96, 80), new T.MeshBasicMaterial({ color: COL.orange, transparent: true, opacity: 0.55, side: T.DoubleSide }));
-    ring.rotation.x = -PI / 2; ring.position.y = y + 0.01; scene.add(ring);
+    ring.rotation.x = -PI / 2; ring.position.y = 0.01; group.add(ring);
     var ring2 = new T.Mesh(new T.RingGeometry(4.5, 4.52, 80), new T.MeshBasicMaterial({ color: 0xc58be0, transparent: true, opacity: 0.3, side: T.DoubleSide }));
-    ring2.rotation.x = -PI / 2; ring2.position.y = y + 0.01; scene.add(ring2);
+    ring2.rotation.x = -PI / 2; ring2.position.y = 0.01; group.add(ring2);
+    group.position.y = y;
+    return group;
   }
 
   /* ================= hero (scroll driven) ================= */
@@ -289,7 +294,7 @@
     var R = baseRenderer(canvas), scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.1, 80);
     addLights(scene, R);
     var mould = buildMould(); scene.add(mould.group);
-    floorDeco(scene, -0.21);
+    var stage = floorDeco(scene, -0.21);
     var dst = dust(90); scene.add(dst.points);
     var tagBox = document.createElement('div'); tagBox.className = 'h3d-tags'; tagBox.setAttribute('aria-hidden', 'true');
     var TAGS = [{ k: 'core', t: 'Core half', s: 'Machined on our VMCs', a: 0, b: 0.3 }, { k: 'cavity', t: 'Cavity', s: 'Burned on EDM, ground', a: 0, b: 0.3 }, { k: 'sprue', t: 'Sprue', s: 'Molten plastic goes in', a: 0.42, b: 0.64 }, { k: 'pins', t: 'Ejector pins', s: 'Push the part out', a: 0.9, b: 1.02 }];
@@ -310,8 +315,9 @@
       var c = camAt(p), frac = 1 - Math.abs(shiftX) * 1.6;
       var dist = Math.max(16.5, 8.2 / (0.5359 * cam.aspect * Math.max(0.45, frac))) * c[2];
       var az = c[0] + t * 0.3 + px * 0.16, el = c[1] + py * 0.06;
-      cam.position.set(Math.sin(az) * Math.cos(el) * dist, 2.4 + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist);
-      cam.lookAt(0, 2.4, 0);
+      var targetY = 2.4 + mould.lower.position.y;
+      cam.position.set(Math.sin(az) * Math.cos(el) * dist, targetY + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist);
+      cam.lookAt(0, targetY, 0);
     }
     function tags(p) {
       TAGS.forEach(function (g) {
@@ -325,7 +331,7 @@
         g.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
       });
     }
-    function apply(p, t) { mould.set(cycleState(p)); mould.update(t); place(p, t); cam.updateMatrixWorld(); tags(p); }
+    function apply(p, t) { mould.set(cycleState(p)); stage.position.y = -0.21 + mould.lower.position.y; mould.update(t); place(p, t); cam.updateMatrixWorld(); tags(p); }
     function frame(now) {
       raf = global.requestAnimationFrame(frame);
       var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
@@ -446,11 +452,13 @@
       tick = function (dt) { grp.rotation.y += dt * 0.35; gear.rotation.z += dt * 0.9; cup.rotation.y += dt * 0.5; };
     } else {
       var mould = buildMould(); scene.add(mould.group);
-      floorDeco(scene, -0.21);
+      var stage = floorDeco(scene, -0.21);
       focus = [0, 2.4, 0]; baseDist = 16.5;
       tick = function () {
         var p = (t % 16) / 16;
-        mould.set(cycleState(p)); mould.update(t);
+        mould.set(cycleState(p)); stage.position.y = -0.21 + mould.lower.position.y;
+        focus[1] = 2.4 + mould.lower.position.y;
+        mould.update(t);
       };
     }
 
