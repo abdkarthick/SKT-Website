@@ -234,6 +234,7 @@
       else if (name === 'cavity') out.set(1.3, 1.5 + lower.position.y, 0.9);
       else if (name === 'sprue') out.set(0.16, up.position.y + 1.2, 0);
       else out.set(0.8, 0.95 + st.lift + lower.position.y, 0.45);
+      root.localToWorld(out);
       return out;
     }
     return { group: root, lower: lower, set: set, update: update, anchor: anchor };
@@ -294,10 +295,12 @@
     var R = baseRenderer(canvas), scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.1, 80);
     addLights(scene, R);
     var mould = buildMould(); scene.add(mould.group);
+    mould.group.rotation.z = PI;
+    mould.group.position.y = 3;
     var stage = floorDeco(scene, -0.21);
     var dst = dust(90); scene.add(dst.points);
     var tagBox = document.createElement('div'); tagBox.className = 'h3d-tags'; tagBox.setAttribute('aria-hidden', 'true');
-    var TAGS = [{ k: 'core', t: 'Core half', s: 'Machined on our VMCs', a: 0, b: 0.3 }, { k: 'cavity', t: 'Cavity', s: 'Burned on EDM, ground', a: 0, b: 0.3 }, { k: 'sprue', t: 'Sprue', s: 'Molten plastic goes in', a: 0.42, b: 0.64 }, { k: 'pins', t: 'Ejector pins', s: 'Push the part out', a: 0.9, b: 1.02 }];
+    var TAGS = [{ k: 'cavity', t: 'Cavity', s: 'Burned on EDM, ground', a: 0, b: 0.3 }, { k: 'core', t: 'Core half', s: 'Machined on our VMCs', a: 0, b: 0.3 }, { k: 'sprue', t: 'Sprue', s: 'Molten plastic goes in', a: 0.42, b: 0.64 }, { k: 'pins', t: 'Ejector pins', s: 'Push the part out', a: 0.9, b: 1.02 }];
     TAGS.forEach(function (g) { g.el = document.createElement('div'); g.el.className = 'h3d-tag'; g.el.innerHTML = '<i></i><b>' + g.t + '</b><span>' + g.s + '</span>'; tagBox.appendChild(g.el); });
     canvas.parentNode.appendChild(tagBox);
     var av = new T.Vector3(), px = 0, py = 0, tpx = 0, tpy = 0;
@@ -331,7 +334,7 @@
         g.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
       });
     }
-    function apply(p, t) { mould.set(cycleState(p)); stage.position.y = -0.21 + mould.lower.position.y; mould.update(t); place(p, t); cam.updateMatrixWorld(); tags(p); }
+    function apply(p, t) { mould.set(cycleState(p)); mould.update(t); place(p, t); cam.updateMatrixWorld(); tags(p); }
     function frame(now) {
       raf = global.requestAnimationFrame(frame);
       var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
