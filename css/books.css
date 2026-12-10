@@ -41,6 +41,7 @@
 .bk-back::after{content:"";position:absolute;inset:0 0 0 auto;width:48px;background:linear-gradient(270deg,rgba(0,0,0,.35),rgba(0,0,0,0))}
 .bk-back img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bk-back img.contain{object-fit:contain;padding:36px;background:#f1e9f5}
+.bk-back img.photo{object-fit:contain;padding:26px 30px 104px;background:#dedee0}
 .bk-back::before{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(0deg,rgba(20,6,28,.9),rgba(20,6,28,0));z-index:1}
 .bk-back b{position:absolute;left:30px;bottom:62px;z-index:2;font:800 88px/1 Alegreya,serif;color:var(--ac);text-shadow:0 2px 18px rgba(0,0,0,.4)}
 .bk-back span{position:absolute;left:34px;bottom:26px;z-index:2;font:700 20px/1.2 Alegreya,serif;letter-spacing:.5px}

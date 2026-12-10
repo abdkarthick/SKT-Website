@@ -72,8 +72,14 @@
   }
 
   /* ---------- loader (first visit of a session): the mould halves open ---------- */
+  function markReady() {
+    if (root.classList.contains('skt-ready')) return;
+    root.classList.add('skt-ready');
+    try { window.dispatchEvent(new Event('skt-ready')); } catch (e) {}
+  }
   function runLoader() {
-    if (!loader) return;
+    /* returning visit or page-to-page navigation: no loader, so the 3D scenes can start their intro at once */
+    if (!loader || root.classList.contains('quick')) { setTimeout(markReady, root.classList.contains('arrive') ? 650 : 120); if (!loader) return; }
     var t0 = performance.now(), done = false, p = 0;
     var step = setInterval(function () { p = Math.min(0.9, p + 0.06); loader.style.setProperty('--lp', p); }, 90);
     function finish() {
@@ -81,7 +87,7 @@
       var wait = Math.max(0, 1300 - (performance.now() - t0));
       setTimeout(function () {
         loader.style.setProperty('--lp', 1);
-        setTimeout(function () { loader.classList.add('is-open'); }, 350);
+        setTimeout(function () { loader.classList.add('is-open'); markReady(); }, 350);
         setTimeout(function () { loader.classList.add('is-done'); try { sessionStorage.setItem('skt-seen', '1'); } catch (x) {} }, 1350);
       }, wait);
     }

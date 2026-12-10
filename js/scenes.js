@@ -62,6 +62,16 @@
     return new T.CanvasTexture(c);
   }
 
+  /* runs cb once the loader curtain starts to open (class skt-ready / event skt-ready), with a safety timeout */
+  function whenReady(cb) {
+    var done = false, root = global.document.documentElement;
+    var go = function () { if (done) return; done = true; cb(); };
+    if (root.classList.contains('skt-ready')) { go(); return; }
+    global.addEventListener('skt-ready', go);
+    global.setTimeout(go, 6500);
+  }
+  var easeOut = function (t) { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+
   function baseRenderer(canvas) {
     var R = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     R.setPixelRatio(Math.min(global.devicePixelRatio || 1, 1.75));
@@ -295,12 +305,13 @@
     var R = baseRenderer(canvas), scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.1, 80);
     addLights(scene, R);
     var mould = buildMould(); scene.add(mould.group);
-    mould.group.rotation.z = PI;
-    mould.group.position.y = 3;
     var stage = floorDeco(scene, -0.21);
     var dst = dust(90); scene.add(dst.points);
+    /* intro: the upright mould (nozzle and sprue on top, SKT plate reading straight) drops in from above */
+    var intro = 0, introGo = false, DROP = 9;
+    whenReady(function () { introGo = true; });
     var tagBox = document.createElement('div'); tagBox.className = 'h3d-tags'; tagBox.setAttribute('aria-hidden', 'true');
-    var TAGS = [{ k: 'cavity', t: 'Cavity', s: 'Burned on EDM, ground', a: 0, b: 0.3 }, { k: 'core', t: 'Core half', s: 'Machined on our VMCs', a: 0, b: 0.3 }, { k: 'sprue', t: 'Sprue', s: 'Molten plastic goes in', a: 0.42, b: 0.64 }, { k: 'pins', t: 'Ejector pins', s: 'Push the part out', a: 0.9, b: 1.02 }];
+    var TAGS = [{ k: 'core', t: 'Core half', s: 'Machined on our VMCs', a: 0, b: 0.3 }, { k: 'cavity', t: 'Cavity', s: 'Burned on EDM, ground', a: 0, b: 0.3 }, { k: 'sprue', t: 'Sprue', s: 'Molten plastic goes in', a: 0.42, b: 0.64 }, { k: 'pins', t: 'Ejector pins', s: 'Push the part out', a: 0.9, b: 1.02 }];
     TAGS.forEach(function (g) { g.el = document.createElement('div'); g.el.className = 'h3d-tag'; g.el.innerHTML = '<i></i><b>' + g.t + '</b><span>' + g.s + '</span>'; tagBox.appendChild(g.el); });
     canvas.parentNode.appendChild(tagBox);
     var av = new T.Vector3(), px = 0, py = 0, tpx = 0, tpy = 0;
@@ -326,6 +337,7 @@
       TAGS.forEach(function (g) {
         var o = ss(g.a, g.a + 0.04, p) * (1 - ss(g.b - 0.05, g.b, p));
         if (g.a === 0) o = 1 - ss(g.b - 0.1, g.b, p);
+        o *= ss(0.7, 1, intro);
         if (o < 0.01) { g.el.style.opacity = 0; return; }
         mould.anchor(g.k, av).project(cam);
         var x = (av.x * 0.5 + 0.5) * W, y = (-av.y * 0.5 + 0.5) * H;
@@ -334,11 +346,18 @@
         g.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
       });
     }
-    function apply(p, t) { mould.set(cycleState(p)); mould.update(t); place(p, t); cam.updateMatrixWorld(); tags(p); }
+    function apply(p, t) {
+      mould.set(cycleState(p));
+      mould.group.position.y = (1 - easeOut(intro)) * DROP;
+      mould.group.updateMatrixWorld(true);
+      stage.position.y = -0.21 + mould.lower.position.y;
+      mould.update(t); place(p, t); cam.updateMatrixWorld(); tags(p);
+    }
     function frame(now) {
       raf = global.requestAnimationFrame(frame);
       var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
       cur += (tgt - cur) * (1 - Math.pow(0.0008, dt));
+      if (introGo && intro < 1) intro = Math.min(1, intro + dt / 1.7);
       px += (tpx - px) * 0.05; py += (tpy - py) * 0.05;
       apply(cur, now / 1000); dst.update(dt);
       R.render(scene, cam);
@@ -381,6 +400,8 @@
     addLights(scene, R);
     var tick, raf = 0, active = true, last = 0, t = 0, aspect = 1;
     var focus = [0, 0, 0], baseDist = 12;
+    var rise = canvas.hasAttribute('data-rise'), rt = rise ? 0 : 1, riseGo = !rise, RISE = 8;
+    if (rise) whenReady(function () { riseGo = true; });
 
     if (kind === 'gears') {
       var g1 = makeGear(14, 1.5, COL.steel2), g2 = makeGear(9, 0.96, COL.orange), g3 = makeGear(11, 1.18, COL.purple);
@@ -457,9 +478,12 @@
       var mould = buildMould(); scene.add(mould.group);
       var stage = floorDeco(scene, -0.21);
       focus = [0, 2.4, 0]; baseDist = 16.5;
-      tick = function () {
+      tick = function (dt) {
         var p = (t % 16) / 16;
-        mould.set(cycleState(p)); stage.position.y = -0.21 + mould.lower.position.y;
+        if (riseGo && rt < 1) rt = Math.min(1, rt + dt / 1.6);
+        var off = -(1 - easeOut(rt)) * RISE;   /* the mould rises into place from below */
+        mould.group.position.y = off;
+        mould.set(cycleState(p)); stage.position.y = -0.21 + mould.lower.position.y + off;
         focus[1] = 2.4 + mould.lower.position.y;
         mould.update(t);
       };

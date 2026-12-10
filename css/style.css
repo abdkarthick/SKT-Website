@@ -238,7 +238,7 @@ form .btn{justify-self:start}
 .loader.is-open .ld-bot{transform:translateY(101%)}
 .ld-brand{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;color:#fff;text-align:center;transition:opacity .35s}
 .loader.is-open .ld-brand{opacity:0}
-.ld-brand img{width:130px;filter:brightness(0) invert(1)}
+.ld-brand img{width:176px;height:auto;aspect-ratio:1361/768;object-fit:contain;background:#fff;padding:8px;border-radius:14px;border-bottom:4px solid var(--ac);box-shadow:0 18px 50px -10px rgba(0,0,0,.55)}
 .ld-brand p{margin:0;font:700 14px Alegreya,serif;text-transform:uppercase;letter-spacing:3px;color:#eadcf0}
 .ld-bar{width:190px;height:4px;background:rgba(255,255,255,.18);overflow:hidden}
 .ld-bar i{display:block;height:100%;background:var(--ac);transform-origin:left;transform:scaleX(var(--lp,.05));transition:transform .25s}
@@ -367,3 +367,11 @@ html.no-gl .ban h1,html.no-gl .ban p,html.no-gl .crumb{max-width:none}
 .jr{align-items:start;gap:56px}
 .jt{font-size:20px;font-weight:800;text-transform:uppercase;color:var(--pu);margin:0 0 16px}
 @media(max-width:860px){.jr{grid-template-columns:1fr;gap:34px}}
+
+/* single logo row (OEM customers only) */
+.ind.one{grid-template-columns:1fr}
+.ind.one .lg{grid-template-columns:repeat(6,1fr)}
+@media(max-width:900px){.ind.one .lg{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:480px){.ind.one .lg{grid-template-columns:repeat(2,1fr)}}
+/* home tile photos (work gallery photos sit on a light grey ground) */
+.tile .ti img.ph-g{object-fit:contain;background:#dedee0}
